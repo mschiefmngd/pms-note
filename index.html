@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <title>PMS Enhancement 노트</title>
-<meta name="theme-color" content="#F3F4F6" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#0E0F12" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#F2F4F6" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#101013" media="(prefers-color-scheme: dark)">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -20,21 +20,21 @@
 :root{color-scheme:light}
 body{margin:0;font-family:"Pretendard Variable",Pretendard,-apple-system,"Apple SD Gothic Neo","Noto Sans KR",system-ui,sans-serif;letter-spacing:-.015em}
 [hidden]{display:none!important}
-html:has(#lock){background:#F3F4F6}
-#lock{--l-bg:#F3F4F6;--l-card:#fff;--l-ink:#0E1116;--l-sub:#4B5360;--l-line:#E1E4E9;--l-red:#E5484D;
+html:has(#lock){background:#F2F4F6}
+#lock{--l-bg:#F2F4F6;--l-card:#fff;--l-ink:#191F28;--l-sub:#6B7684;--l-line:#E5E8EB;--l-red:#E5484D;
   min-height:100vh;min-height:100dvh;background:var(--l-bg);color:var(--l-ink);display:flex;flex-direction:column;justify-content:center;
   padding:max(40px,env(safe-area-inset-top,0px)) max(24px,env(safe-area-inset-right,0px)) max(40px,env(safe-area-inset-bottom,0px)) max(24px,env(safe-area-inset-left,0px));box-sizing:border-box}
-@media (prefers-color-scheme:dark){html:has(#lock){background:#0E0F12}#lock{--l-bg:#0E0F12;--l-card:#17191D;--l-ink:#F2F3F5;--l-sub:#B3BAC4;--l-line:#2A2E35;--l-red:#FF6369}:root{color-scheme:dark}}
+@media (prefers-color-scheme:dark){html:has(#lock){background:#101013}#lock{--l-bg:#101013;--l-card:#1D1D22;--l-ink:#F2F3F5;--l-sub:#B3BAC4;--l-line:#2A2E35;--l-red:#FF6369}:root{color-scheme:dark}}
 .lk{max-width:400px;width:100%;margin:0 auto;display:flex;flex-direction:column;gap:28px}
 .lk img{width:68px;height:68px;border-radius:17px}
 .lk h1{margin:0;font-size:34px;font-weight:800;letter-spacing:-.055em;line-height:1.1}
 .lk p{margin:10px 0 0;color:var(--l-sub);font-size:16px;line-height:1.55}
 .lk form{display:flex;flex-direction:column;gap:14px}
 .lk input[type=password]{font:inherit;font-size:19px;padding:17px 18px;border-radius:16px;border:1.5px solid var(--l-line);background:var(--l-card);color:var(--l-ink);outline:none;box-sizing:border-box;width:100%;letter-spacing:.08em}
-.lk input[type=password]:focus{border-color:var(--l-ink)}
+.lk input[type=password]:focus{border-color:#3182F6}
 .lk label{display:flex;align-items:center;gap:10px;font-size:15px;color:var(--l-sub);min-height:32px}
-.lk label input{width:20px;height:20px;accent-color:var(--l-ink)}
-.lk button{font:inherit;font-size:17px;font-weight:700;border:0;border-radius:999px;padding:18px;background:var(--l-ink);color:var(--l-bg);cursor:pointer}
+.lk label input{width:20px;height:20px;accent-color:#3182F6}
+.lk button{font:inherit;font-size:17px;font-weight:700;border:0;border-radius:16px;padding:18px;background:#3182F6;color:#fff;cursor:pointer}
 .lk button:disabled{opacity:.55}
 .lk .err{color:var(--l-red);font-size:15px;min-height:1.4em;margin:0}
 .lk small{color:var(--l-sub);font-size:13px}
@@ -44,7 +44,7 @@ html:has(#lock){background:#F3F4F6}
 <div id="lock">
   <div class="lk">
     <img src="icons/icon-192.png" alt="">
-    <div><h1>PMS Enhancement<br>노트</h1><p>비밀번호를 넣으면 열려요.</p></div>
+    <div><h1>PMS Enhancement<br>업무 가이드</h1><p>비밀번호를 넣으면 열려요.</p></div>
     <form id="lf" autocomplete="off">
       <input type="password" id="pw" placeholder="비밀번호" aria-label="비밀번호" autocomplete="current-password" inputmode="numeric">
       <label><input type="checkbox" id="rm" checked> 이 기기에서 기억하기</label>
@@ -55,7 +55,7 @@ html:has(#lock){background:#F3F4F6}
 </div>
 <script>
 (function(){
-  var K = "pms-note-pw", P = null, V = "1";
+  var K = "pms-note-pw", P = null, V = "2";
   var b64 = function(s){ return Uint8Array.from(atob(s), function(c){ return c.charCodeAt(0); }); };
   function get(){ return P ? Promise.resolve(P) : fetch("payload.json?v=" + V, {cache:"no-cache"}).then(function(r){ return r.json(); }).then(function(j){ P = j; return j; }); }
   function open(pw){
