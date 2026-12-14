@@ -38,59 +38,118 @@ html:has(#lock){background:#F2F4F6}
 .lk button:disabled{opacity:.55}
 .lk .err{color:var(--l-red);font-size:15px;min-height:1.4em;margin:0}
 .lk small{color:var(--l-sub);font-size:13px}
+.lk .who{display:flex;flex-direction:column;gap:12px}
+.lk .who button{display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;background:var(--l-card);color:var(--l-ink);border:1.5px solid var(--l-line);padding:18px 20px}
+.lk .who button b{font-size:19px;font-weight:800}
+.lk .who button span{font-size:14px;font-weight:500;color:var(--l-sub)}
+.lk .who button em{font-style:normal;font-size:12px;font-weight:700;color:#3182F6}
+.lk .ghost{background:transparent;color:var(--l-sub);font-size:15px;font-weight:600;padding:8px}
+.lk .step{font-size:13px;font-weight:700;color:#3182F6;margin:0 0 6px}
+.lk .hint{font-size:14px;color:var(--l-sub);line-height:1.55;margin:0}
 </style>
 </head>
 <body>
 <div id="lock">
   <div class="lk">
     <img src="icons/icon-192.png" alt="">
-    <div><h1>PMS Enhancement<br>업무 가이드</h1><p>비밀번호를 넣으면 열려요.</p></div>
-    <form id="lf" autocomplete="off">
-      <input type="password" id="pw" placeholder="비밀번호" aria-label="비밀번호" autocomplete="current-password" inputmode="numeric">
-      <label><input type="checkbox" id="rm" checked> 이 기기에서 기억하기</label>
+    <div><p class="step" id="st"></p><h1 id="hd">PMS Enhancement<br>업무 가이드</h1><p id="sb">누구의 공간으로 들어갈지 골라 주세요.</p></div>
+    <div class="who" id="who">
+      <button type="button" data-p="bjw"><b>백재웅</b><span>계정체계, 결산 운영, 인프라</span><em id="t-bjw"></em></button>
+      <button type="button" data-p="ljy"><b>이주영</b><span>자금원가, NEO 대응</span><em id="t-ljy"></em></button>
+    </div>
+    <form id="lf" autocomplete="off" hidden>
+      <input type="password" id="pw" aria-label="비밀번호" autocomplete="off">
+      <input type="password" id="pw2" aria-label="비밀번호 확인" autocomplete="off" hidden>
+      <p class="hint" id="hn" hidden></p>
+      <label id="rml"><input type="checkbox" id="rm"> 이 기기에서 기억하기</label>
       <button type="submit" id="go">열기</button>
       <p class="err" id="er" role="alert"></p>
+      <button type="button" class="ghost" id="bk">다른 사람으로 들어가기</button>
     </form>
   </div>
 </div>
 <script>
 (function(){
-  var K = "pms-note-pw", P = null, V = "16";
+  var V = "17", P = null, ME = null, MODE = null, CODE = null;
+  var NM = {bjw:"백재웅", ljy:"이주영"};
+  var LS = {get:function(k){ try { return localStorage.getItem(k); } catch(e){ return null; } }, set:function(k, v){ try { localStorage.setItem(k, v); } catch(e){} }, del:function(k){ try { localStorage.removeItem(k); } catch(e){} }};
+  var LEG = "pms-note-pw", LAST = "pms-note-last", WR = function(id){ return "pms-note-wrap-" + id; }, RM = function(id){ return "pms-note-rm-" + id; };
+  var enc = new TextEncoder(), dec = new TextDecoder();
   var b64 = function(s){ return Uint8Array.from(atob(s), function(c){ return c.charCodeAt(0); }); };
+  var s64 = function(u){ var x = ""; new Uint8Array(u).forEach(function(c){ x += String.fromCharCode(c); }); return btoa(x); };
+  function kdf(pw, salt, iter, use){ return crypto.subtle.importKey("raw", enc.encode(pw), "PBKDF2", false, ["deriveKey"]).then(function(base){ return crypto.subtle.deriveKey({name:"PBKDF2", salt:salt, iterations:iter, hash:"SHA-256"}, base, {name:"AES-GCM", length:256}, false, use); }); }
   function get(){ return P ? Promise.resolve(P) : fetch("payload.json?v=" + V, {cache:"no-cache"}).then(function(r){ return r.json(); }).then(function(j){ P = j; return j; }); }
-  function open(pw){
-    return get().then(function(j){
-      var enc = new TextEncoder();
-      return crypto.subtle.importKey("raw", enc.encode(pw), "PBKDF2", false, ["deriveKey"]).then(function(base){
-        return crypto.subtle.deriveKey({name:"PBKDF2", salt:b64(j.salt), iterations:j.iter, hash:"SHA-256"}, base, {name:"AES-GCM", length:256}, false, ["decrypt"]);
-      }).then(function(key){ return crypto.subtle.decrypt({name:"AES-GCM", iv:b64(j.iv)}, key, b64(j.ct)); });
-    }).then(function(buf){ return JSON.parse(new TextDecoder().decode(buf)); });
-  }
+  // 입장 코드로 내용을 연다
+  function open(code){ return get().then(function(j){ return kdf(code, b64(j.salt), j.iter, ["decrypt"]).then(function(k){ return crypto.subtle.decrypt({name:"AES-GCM", iv:b64(j.iv)}, k, b64(j.ct)); }); }).then(function(buf){ return JSON.parse(dec.decode(buf)); }); }
+  // 내 비밀번호로 입장 코드를 감싸 이 기기에 둔다
+  function wrap(id, own, code){ var salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
+    return kdf(own, salt, 210000, ["encrypt"]).then(function(k){ return crypto.subtle.encrypt({name:"AES-GCM", iv:iv}, k, enc.encode(code)); }).then(function(ct){ LS.set(WR(id), JSON.stringify({s:s64(salt), i:s64(iv), c:s64(ct)})); }); }
+  function unwrap(id, own){ var w = JSON.parse(LS.get(WR(id)));
+    return kdf(own, b64(w.s), 210000, ["decrypt"]).then(function(k){ return crypto.subtle.decrypt({name:"AES-GCM", iv:b64(w.i)}, k, b64(w.c)); }).then(function(b){ return dec.decode(b); }); }
   function mount(app){
+    window.PMS_ME = ME; LS.set(LAST, ME);
+    window.PMS_GATE = {
+      lock:function(){ LS.del(RM(ME)); location.reload(); },
+      sw:function(){ LS.del(LAST); location.reload(); },
+      reset:function(){ LS.del(WR(ME)); LS.del(RM(ME)); location.reload(); }
+    };
     document.getElementById("lock").remove();
     var st = document.createElement("style"); st.textContent = app.css; document.head.appendChild(st);
     document.body.insertAdjacentHTML("beforeend", app.html);
     app.js.forEach(function(code){ var s = document.createElement("script"); s.textContent = code; document.body.appendChild(s); });
   }
-  var er = document.getElementById("er"), btn = document.getElementById("go"), pw = document.getElementById("pw");
-  function tryOpen(p, remember, silent){
-    btn.disabled = true; btn.textContent = "여는 중이에요";
-    return open(p).then(function(app){
-      try { if (remember) localStorage.setItem(K, p); else localStorage.removeItem(K); } catch(e) {}
-      mount(app);
-    }).catch(function(e){
-      btn.disabled = false; btn.textContent = "열기";
-      if (!silent) er.textContent = (e && e.name === "OperationError") ? "비밀번호가 맞지 않아요. 다시 넣어 주세요." : "불러오지 못했어요. 인터넷 연결을 확인해 주세요.";
-      try { if (silent) localStorage.removeItem(K); } catch(x) {}
-    });
+  var $ = function(i){ return document.getElementById(i); };
+  var who = $("who"), lf = $("lf"), pw = $("pw"), pw2 = $("pw2"), er = $("er"), btn = $("go"), hn = $("hn");
+  function tag(){ ["bjw","ljy"].forEach(function(id){ $("t-" + id).textContent = LS.get(WR(id)) ? "이 기기에서 비밀번호를 정해 둠" : "처음이면 입장 코드가 필요해요"; }); }
+  function pick(){ ME = null; who.hidden = false; lf.hidden = true; $("st").textContent = ""; $("hd").innerHTML = "PMS Enhancement<br>업무 가이드"; $("sb").textContent = "누구의 공간으로 들어갈지 골라 주세요."; tag(); }
+  function screen(mode){
+    MODE = mode; who.hidden = true; lf.hidden = false; er.textContent = ""; pw.value = ""; pw2.value = ""; pw2.hidden = true; hn.hidden = true; $("rml").hidden = false;
+    $("hd").textContent = NM[ME] + " 선생님 공간";
+    if (mode === "own"){ $("st").textContent = ""; $("sb").textContent = "내 비밀번호를 넣으면 열려요."; pw.placeholder = "내 비밀번호"; btn.textContent = "열기"; }
+    else if (mode === "code"){ $("st").textContent = "1 / 2 단계"; $("sb").textContent = "처음 들어오는 기기예요. 팀에서 받은 입장 코드를 넣어 주세요."; pw.placeholder = "입장 코드"; btn.textContent = "다음"; $("rml").hidden = true; }
+    else { $("st").textContent = "2 / 2 단계"; $("sb").textContent = "앞으로 쓸 내 비밀번호를 정해 주세요."; pw.placeholder = "새 비밀번호 (4자 이상)"; pw2.hidden = false; pw2.placeholder = "한 번 더 넣기"; btn.textContent = "정하고 열기";
+      hn.hidden = false; hn.textContent = "이 비밀번호는 이 기기에만 저장돼요. 다른 기기에서는 입장 코드를 한 번 더 넣고 새로 정해요. 잊어버리면 입장 코드로 다시 정할 수 있어요."; }
+    setTimeout(function(){ pw.focus(); }, 30);
   }
-  document.getElementById("lf").addEventListener("submit", function(e){
-    e.preventDefault(); er.textContent = "";
-    if (!pw.value) { er.textContent = "비밀번호를 넣어 주세요."; return; }
-    tryOpen(pw.value, document.getElementById("rm").checked, false);
+  function enter(id){ ME = id; LS.set(LAST, id);
+    if (LS.get(WR(id))) return screen("own");
+    var leg = id === "bjw" ? LS.get(LEG) : null;   // 예전 버전에서 기억해 둔 비밀번호가 있으면 입장 코드 단계를 건너뛴다
+    if (leg) return open(leg).then(function(){ CODE = leg; screen("set"); }).catch(function(){ LS.del(LEG); screen("code"); });
+    screen("code");
+  }
+  function busy(on, label){ btn.disabled = on; if (on) btn.textContent = label; }
+  function fail(e, msg){ busy(false); screen(MODE); er.textContent = (e && e.name === "OperationError") ? msg : "불러오지 못했어요. 인터넷 연결을 확인해 주세요."; }
+  who.addEventListener("click", function(e){ var b = e.target.closest("[data-p]"); if (b) enter(b.dataset.p); });
+  $("bk").addEventListener("click", function(){ LS.del(LAST); pick(); });
+  lf.addEventListener("submit", function(e){
+    e.preventDefault(); er.textContent = ""; var v = pw.value;
+    if (!v){ er.textContent = "값을 넣어 주세요."; return; }
+    if (MODE === "code"){ busy(true, "확인하는 중이에요"); open(v).then(function(){ CODE = v; busy(false); screen("set"); }).catch(function(x){ fail(x, "입장 코드가 맞지 않아요. 다시 넣어 주세요."); }); }
+    else if (MODE === "set"){
+      if (v.length < 4){ er.textContent = "4자 이상으로 정해 주세요."; return; }
+      if (v !== pw2.value){ er.textContent = "두 칸이 서로 달라요. 다시 넣어 주세요."; return; }
+      var rm = $("rm").checked; busy(true, "여는 중이에요");
+      wrap(ME, v, CODE).then(function(){ return open(CODE); }).then(function(app){ if (ME === "bjw") LS.del(LEG); if (rm) LS.set(RM(ME), v); else LS.del(RM(ME)); mount(app); }).catch(function(x){ fail(x, "열지 못했어요. 다시 해 주세요."); });
+    }
+    else { var rm2 = $("rm").checked; busy(true, "여는 중이에요");
+      unwrap(ME, v).catch(function(x){ x.wrong = 1; throw x; }).then(function(code){ return open(code).catch(function(x){ x.stale = 1; throw x; }); })
+        .then(function(app){ if (rm2) LS.set(RM(ME), v); else LS.del(RM(ME)); mount(app); })
+        .catch(function(x){
+          if (x && x.stale){ LS.del(WR(ME)); LS.del(RM(ME)); screen("code"); er.textContent = "입장 코드가 바뀌었어요. 새 입장 코드를 넣고 비밀번호를 다시 정해 주세요."; return; }
+          fail(x, "비밀번호가 맞지 않아요. 잊었다면 아래 버튼으로 입장 코드를 넣고 다시 정할 수 있어요.");
+          if (x && x.wrong){ var r = document.createElement("button"); r.type = "button"; r.className = "ghost"; r.textContent = "입장 코드로 비밀번호 다시 정하기"; r.onclick = function(){ LS.del(WR(ME)); LS.del(RM(ME)); screen("code"); r.remove(); }; if (!document.getElementById("rs")){ r.id = "rs"; lf.appendChild(r); } }
+        });
+    }
   });
-  var saved = null; try { saved = localStorage.getItem(K); } catch(e) {}
-  if (saved) tryOpen(saved, true, true); else pw.focus();
+  // 시작: 지난번 사람을 기억하고, 기억하기를 켰으면 바로 연다
+  var last = LS.get(LAST);
+  if (last && NM[last]){
+    ME = last; var sv = LS.get(RM(last));
+    if (sv && LS.get(WR(last))){ screen("own"); busy(true, "여는 중이에요");
+      unwrap(last, sv).then(open).then(mount).catch(function(){ LS.del(RM(last)); busy(false); screen("own"); }); }
+    else enter(last);
+  } else if (LS.get(LEG)) enter("bjw");
+  else pick();
   if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(function(){});
 })();
 </script>
