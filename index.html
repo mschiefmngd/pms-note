@@ -54,9 +54,9 @@ html:has(#lock){background:#F2F4F6}
     <img src="icons/icon-192.png" alt="">
     <div><p class="step" id="st"></p><h1 id="hd">PMS Enhancement<br>업무 가이드</h1><p id="sb">누구의 공간으로 들어갈지 골라 주세요.</p></div>
     <div class="who" id="who">
+      <button type="button" data-p="pm"><b>PM</b><span>임태식 이사님, 전체 현황과 확인 요청</span><em id="t-pm"></em></button>
       <button type="button" data-p="bjw"><b>백재웅</b><span>계정체계, 결산 운영, 인프라</span><em id="t-bjw"></em></button>
       <button type="button" data-p="ljy"><b>이주영</b><span>자금원가, NEO 대응</span><em id="t-ljy"></em></button>
-      <button type="button" data-p="team"><b>팀원</b><span>PM 등 프로젝트 팀원, 전체 보기</span><em id="t-team"></em></button>
     </div>
     <form id="lf" autocomplete="off" hidden>
       <input type="password" id="pw" aria-label="비밀번호" autocomplete="off">
@@ -71,8 +71,8 @@ html:has(#lock){background:#F2F4F6}
 </div>
 <script>
 (function(){
-  var V = "22", P = null, ME = null, MODE = null, CODE = null;
-  var NM = {bjw:"백재웅", ljy:"이주영", team:"팀원"};
+  var V = "23", P = null, ME = null, MODE = null, CODE = null;
+  var NM = {bjw:"백재웅", ljy:"이주영", pm:"임태식"};
   var LS = {get:function(k){ try { return localStorage.getItem(k); } catch(e){ return null; } }, set:function(k, v){ try { localStorage.setItem(k, v); } catch(e){} }, del:function(k){ try { localStorage.removeItem(k); } catch(e){} }};
   var LEG = "pms-note-pw", LAST = "pms-note-last", WR = function(id){ return "pms-note-wrap-" + id; }, RM = function(id){ return "pms-note-rm-" + id; };
   var enc = new TextEncoder(), dec = new TextDecoder();
@@ -101,11 +101,11 @@ html:has(#lock){background:#F2F4F6}
   }
   var $ = function(i){ return document.getElementById(i); };
   var who = $("who"), lf = $("lf"), pw = $("pw"), pw2 = $("pw2"), er = $("er"), btn = $("go"), hn = $("hn");
-  function tag(){ ["bjw","ljy","team"].forEach(function(id){ $("t-" + id).textContent = LS.get(WR(id)) ? "이 기기에서 비밀번호를 정해 둠" : "처음이면 입장 코드가 필요해요"; }); }
+  function tag(){ ["pm","bjw","ljy"].forEach(function(id){ $("t-" + id).textContent = LS.get(WR(id)) ? "이 기기에서 비밀번호를 정해 둠" : "처음이면 입장 코드가 필요해요"; }); }
   function pick(){ ME = null; who.hidden = false; lf.hidden = true; $("st").textContent = ""; $("hd").innerHTML = "PMS Enhancement<br>업무 가이드"; $("sb").textContent = "누구의 공간으로 들어갈지 골라 주세요."; tag(); }
   function screen(mode){
     MODE = mode; who.hidden = true; lf.hidden = false; er.textContent = ""; pw.value = ""; pw2.value = ""; pw2.hidden = true; hn.hidden = true; $("rml").hidden = false;
-    $("hd").textContent = NM[ME] + (ME === "team" ? " 공간" : " 선생님 공간");
+    $("hd").textContent = NM[ME] + (ME === "pm" ? " 이사님 공간" : " 선생님 공간");
     if (mode === "own"){ $("st").textContent = ""; $("sb").textContent = "내 비밀번호를 넣으면 열려요."; pw.placeholder = "내 비밀번호"; btn.textContent = "열기"; }
     else if (mode === "code"){ $("st").textContent = "1 / 2 단계"; $("sb").textContent = "처음 들어오는 기기예요. 팀에서 받은 입장 코드를 넣어 주세요."; pw.placeholder = "입장 코드"; btn.textContent = "다음"; $("rml").hidden = true; }
     else { $("st").textContent = "2 / 2 단계"; $("sb").textContent = "앞으로 쓸 내 비밀번호를 정해 주세요."; pw.placeholder = "새 비밀번호 (4자 이상)"; pw2.hidden = false; pw2.placeholder = "한 번 더 넣기"; btn.textContent = "정하고 열기";
